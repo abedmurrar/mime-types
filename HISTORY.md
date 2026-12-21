@@ -1,3 +1,25 @@
+3.0.3-fork.0 / unreleased
+=========================
+
+  * Fork of mime-types 3.0.2 (jshttp/mime-types, by Douglas Christopher
+    Wilson, Jeremiah Senkpiel, Jonathan Ong and contributors) at
+    abedmurrar/mime-types, with the same results and the same maps
+  * Strict TypeScript in `src/`, compiled by tsc to CommonJS `index.js` and
+    `mimeScore.js` (`module.exports` is the same plain object as in 3.0.2,
+    with the same keys in the same order and no `__esModule` marker), and a
+    hand-written `index.d.ts` in the shape of `@types/mime-types` 3.0
+  * `var` is `const` and `let`. As in 3.0.2, contentType() calls `lookup`
+    and `charset` from the module, `extname` is taken when the module loads,
+    the score tables are plain objects, and `_preferredTypeLegacy` reads
+    `types[extension]` with the module's `extension` function as the key
+  * `mimeScore.js` is strict, where 3.0.2's is sloppy
+  * Requires Node.js 22 or newer
+  * Tests: 3.0.2's mocha suite on `node:test`, plus a property test against
+    mime-types 3.0.2
+  * CI: Node.js 22, 24 and 26 on Linux and Windows, 100% coverage, lint,
+    types, and a tinybench benchmark against 3.0.2
+  * Tooling: Biome, TypeScript 7; mocha, nyc and eslint are gone
+
 3.0.2 / 2025-11-20
 ===================
 

@@ -1,7 +1,7 @@
 {
   "name": "mime-types",
   "description": "The ultimate javascript content-type utility.",
-  "version": "3.0.2",
+  "version": "3.0.3-fork.0",
   "contributors": [
     "Douglas Christopher Wilson <doug@somethingdoug.com>",
     "Jeremiah Senkpiel <fishrock123@rocketmail.com> (https://searchbeam.jit.su)",
@@ -12,38 +12,38 @@
     "mime",
     "types"
   ],
-  "repository": "jshttp/mime-types",
-  "funding": {
-    "type": "opencollective",
-    "url": "https://opencollective.com/express"
-  },
-  "dependencies": {
-    "mime-db": "^1.54.0"
-  },
-  "devDependencies": {
-    "eslint": "8.33.0",
-    "eslint-config-standard": "14.1.1",
-    "eslint-plugin-import": "2.32.0",
-    "eslint-plugin-markdown": "3.0.1",
-    "eslint-plugin-node": "11.1.0",
-    "eslint-plugin-promise": "6.6.0",
-    "eslint-plugin-standard": "4.1.0",
-    "mocha": "10.8.2",
-    "nyc": "15.1.0"
-  },
+  "repository": "abedmurrar/mime-types",
+  "main": "index.js",
+  "types": "index.d.ts",
   "files": [
     "HISTORY.md",
     "LICENSE",
+    "README.md",
     "index.js",
+    "index.d.ts",
     "mimeScore.js"
   ],
-  "engines": {
-    "node": ">=18"
+  "dependencies": {
+    "mime-db": "^1.54.0"
   },
   "scripts": {
-    "lint": "eslint .",
-    "test": "mocha --reporter spec test/test.js",
-    "test-ci": "nyc --reporter=lcov --reporter=text npm test",
-    "test-cov": "nyc --reporter=html --reporter=text npm test"
+    "build": "tsc -p tsconfig.json",
+    "bench": "npm run build && node benchmark/index.js",
+    "lint": "biome ci .",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json",
+    "test": "npm run build && node --test test/test.js test/property.js",
+    "test-ci": "npm run build && node --test --experimental-test-coverage --test-coverage-include=index.js --test-coverage-include=mimeScore.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/test.js test/property.js"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "@types/mime-db": "1.43.6",
+    "@types/node": "^22.20.5",
+    "fast-check": "^4.10.2",
+    "mime-types-3.0.2": "npm:mime-types@3.0.2",
+    "tinybench": "^5.1.0",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">= 22"
   }
 }
