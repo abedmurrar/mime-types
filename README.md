@@ -19,6 +19,32 @@ Similar to [the `mime@1.x` module](https://www.npmjs.com/package/mime), except:
 
 Otherwise, the API is compatible with `mime` 1.x.
 
+## This fork
+
+This is [abedmurrar/mime-types](https://github.com/abedmurrar/mime-types), a
+fork of [jshttp/mime-types](https://github.com/jshttp/mime-types) used by
+[abedmurrar/express](https://github.com/abedmurrar/express). The `3.x`
+branch gives exactly the results mime-types 3.0.2 gives, for every type,
+extension and path, builds the same `types`, `extensions` and
+`_extensionConflicts` maps, and reads `lookup` and `charset` from the module
+when it calls them, as 3.0.2 does (a property test checks it against the npm
+package, on the same mime-db). It differs only in how it is built:
+
+  * strict TypeScript in `src/`, compiled to CommonJS, with types in the
+    shape of `@types/mime-types` 3.0
+  * tests 3.0.2 makes that can't be false (on a regular expression that
+    matches every string, and in `_preferredTypeLegacy`, on a lookup that
+    is always undefined) are left out; the results are the same
+  * `mimeScore.js` runs in strict mode, where 3.0.2's is sloppy, so
+    `mimeScore` has no own `arguments` and `caller` on Node.js 22 and 24;
+    its scores are the same
+  * Node.js 22 or newer
+  * tests on `node:test`, with 100% coverage, and a benchmark against 3.0.2
+
+It depends on the npm `mime-db`, as 3.0.2 does. `master` mirrors upstream.
+
+It is not published to npm: abedmurrar/express vendors it.
+
 ## Install
 
 This is a [Node.js](https://nodejs.org/en/) module available through the
