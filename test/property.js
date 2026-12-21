@@ -8,7 +8,8 @@
 // error thrown (its class and message):
 //
 //   * the maps built at load (`types`, `extensions`, `_extensionConflicts`),
-//     whole, with their prototypes;
+//     whole, with their prototypes, from mime-db and from generated
+//     databases;
 //   * lookup, extension, charset, charsets.lookup and contentType on every
 //     type and extension in mime-db, written several ways, on generated
 //     strings built from the pieces those functions look at, and on values
@@ -25,6 +26,8 @@ const { describe, it } = require('node:test')
 const assert = require('node:assert')
 const { execFileSync } = require('node:child_process')
 const fc = require('fast-check')
+const Module = require('node:module')
+const path = require('node:path')
 const db = require('mime-db')
 const fork = require('..')
 const reference = require('mime-types-3.0.2')
@@ -152,6 +155,96 @@ describe('maps built at load', () => {
       assert.strictEqual(fork.extensions[type], db[type].extensions)
       assert.strictEqual(reference.extensions[type], db[type].extensions)
     }
+  })
+})
+
+// Both modules are loaded again on a generated database, put in the module
+// cache as mime-db for that load only, so the map building is checked on data
+// mime-db doesn't have yet: empty extension lists, more conflicts, types
+// scored alike, and application/octet-stream winning or losing.
+function loadWith(fakeDb) {
+  const dbPath = require.resolve('mime-db')
+  const ourDir = path.dirname(require.resolve('..'))
+  const theirDir = path.dirname(require.resolve('mime-types-3.0.2'))
+  assert.strictEqual(require.resolve('mime-db', { paths: [ourDir] }), dbPath)
+  assert.strictEqual(require.resolve('mime-db', { paths: [theirDir] }), dbPath)
+  const ids = [dbPath, require.resolve('..'), require.resolve('mime-types-3.0.2')]
+  const saved = ids.map((id) => require.cache[id])
+  const fake = new Module(dbPath)
+  fake.filename = dbPath
+  fake.loaded = true
+  fake.exports = fakeDb
+  require.cache[dbPath] = fake
+  delete require.cache[ids[1]]
+  delete require.cache[ids[2]]
+  try {
+    return [require('..'), require('mime-types-3.0.2')]
+  } finally {
+    ids.forEach((id, i) => {
+      require.cache[id] = saved[i]
+    })
+  }
+}
+
+const GENERATED_TYPES = [
+  'application/octet-stream',
+  'application/x-thing',
+  'application/vnd.thing',
+  'application/prs.thing',
+  'application/thing',
+  'application/thing+xml',
+  'text/thing',
+  'text/x-thing',
+  'font/thing',
+  'audio/thing',
+  'video/thing',
+  'image/x.thing',
+  'image/thing',
+  'model/thing'
+]
+
+const generatedDb = fc
+  .uniqueArray(
+    fc.record(
+      {
+        type: fc.constantFrom(...GENERATED_TYPES),
+        source: fc.constantFrom(undefined, 'iana', 'apache', 'nginx'),
+        charset: fc.constantFrom(undefined, 'UTF-8', 'US-ASCII'),
+        extensions: fc.option(fc.array(fc.constantFrom('a', 'b', 'c', 'bin', 'thing', 'xml'), { maxLength: 3 }), {
+          nil: undefined
+        })
+      },
+      { requiredKeys: ['type'] }
+    ),
+    { selector: (e) => e.type, maxLength: GENERATED_TYPES.length }
+  )
+  .map((entries) => {
+    const fakeDb = {}
+    for (const { type, ...entry } of entries) {
+      for (const key of Object.keys(entry)) if (entry[key] === undefined) delete entry[key]
+      fakeDb[type] = entry
+    }
+    return fakeDb
+  })
+
+describe('maps built from other databases', () => {
+  it('are the ones 3.0.2 builds', () => {
+    check(
+      fc.property(generatedDb, (fakeDb) => {
+        const [ours, theirs] = loadWith(fakeDb)
+        assert.notStrictEqual(ours, fork)
+        assert.deepStrictEqual(ours.types, theirs.types)
+        assert.deepStrictEqual(ours.extensions, theirs.extensions)
+        assert.deepStrictEqual(Object.keys(ours.extensions), Object.keys(theirs.extensions))
+        assert.deepStrictEqual(ours._extensionConflicts, theirs._extensionConflicts)
+        for (const ext of ['a', 'b', 'c', 'bin', 'thing', 'xml']) {
+          same((m) => [m.lookup(ext), m.contentType(ext)], ours, theirs)
+        }
+        for (const type of GENERATED_TYPES) {
+          same((m) => [m.extension(type), m.charset(type), m.contentType(type)], ours, theirs)
+        }
+      })
+    )
   })
 })
 
