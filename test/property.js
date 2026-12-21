@@ -187,6 +187,9 @@ function loadWith(fakeDb) {
 }
 
 const GENERATED_TYPES = [
+  // an empty type scores 0 and is falsy, so 3.0.2's `type ? … : 0` tests
+  // take both ways
+  '',
   'application/octet-stream',
   'application/x-thing',
   'application/vnd.thing',

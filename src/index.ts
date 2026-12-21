@@ -24,6 +24,9 @@ const extname = path.extname
  * @private
  */
 
+// Matches every string: after the spaces and the type, the next character is
+// a `;`, a space or the end. So 3.0.2's `match &&` tests on its result can't
+// be false, and are left out.
 const EXTRACT_TYPE_REGEXP = /^\s*([^;\s]*)(?:;|\s|$)/
 const TEXT_TYPE_REGEXP = /^text\//i
 
@@ -93,15 +96,15 @@ function charset(type: string): false | string {
   }
 
   // TODO: use media-typer
-  const match = EXTRACT_TYPE_REGEXP.exec(type)
-  const mime = match && db[(match[1] as string).toLowerCase()]
+  const match = EXTRACT_TYPE_REGEXP.exec(type) as RegExpExecArray
+  const mime = db[(match[1] as string).toLowerCase()]
 
   if (mime && mime.charset) {
     return mime.charset
   }
 
   // default text/* to utf-8
-  if (match && TEXT_TYPE_REGEXP.test(match[1] as string)) {
+  if (TEXT_TYPE_REGEXP.test(match[1] as string)) {
     return 'UTF-8'
   }
 
@@ -149,10 +152,10 @@ function extension(type: string): false | string {
   }
 
   // TODO: use media-typer
-  const match = EXTRACT_TYPE_REGEXP.exec(type)
+  const match = EXTRACT_TYPE_REGEXP.exec(type) as RegExpExecArray
 
   // get extensions
-  const exts = match && mimeTypes.extensions[(match[1] as string).toLowerCase()]
+  const exts = mimeTypes.extensions[(match[1] as string).toLowerCase()]
 
   if (!exts || !exts.length) {
     return false
@@ -233,17 +236,13 @@ function _preferredTypeLegacy(_ext: string, type0: string | undefined, type1: st
   const score0 = type0 ? SOURCE_RANK.indexOf((db[type0] as db.MimeEntry).source) : 0
   const score1 = type1 ? SOURCE_RANK.indexOf((db[type1] as db.MimeEntry).source) : 0
 
-  // `extension` here is the module's extension() function, not the
-  // extension being added (that is the first parameter), as in 3.0.2. So
-  // this reads types[String(extension)], which is undefined, and the test
-  // reduces to `score0 > score1`. Kept, so _extensionConflicts is 3.0.2's.
-  if (
-    mimeTypes.types[extension as unknown as string] !== 'application/octet-stream' &&
-    (score0 > score1 ||
-      (score0 === score1 && mimeTypes.types[extension as unknown as string]?.slice(0, 12) === 'application/'))
-  ) {
-    return type0
-  }
-
+  // 3.0.2 has a test here that returns type0 when
+  // `types[extension] !== 'application/octet-stream'` and score0 > score1
+  // (or the scores are equal and `types[extension]` starts with
+  // `application/`). But `extension` there is the module's extension()
+  // function, not the extension being added (that is the first parameter),
+  // so it reads types[String(extension)], which is undefined, and the test
+  // is score0 > score1 alone, which the line below decides the same way. It
+  // is left out; _extensionConflicts is 3.0.2's.
   return score0 > score1 ? type0 : type1
 }

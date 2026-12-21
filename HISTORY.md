@@ -10,8 +10,13 @@
     hand-written `index.d.ts` in the shape of `@types/mime-types` 3.0
   * `var` is `const` and `let`. As in 3.0.2, contentType() calls `lookup`
     and `charset` from the module, `extname` is taken when the module loads,
-    the score tables are plain objects, and `_preferredTypeLegacy` reads
-    `types[extension]` with the module's `extension` function as the key
+    and the score tables are plain objects
+  * Tests 3.0.2 makes that can't be false are left out: `match &&` on
+    `EXTRACT_TYPE_REGEXP`, which matches every string, and the test in
+    `_preferredTypeLegacy` that reads `types[extension]` with the module's
+    `extension` function as the key (always undefined), which reduces to
+    the comparison after it; the results and `_extensionConflicts` are the
+    same
   * `mimeScore.js` is strict, where 3.0.2's is sloppy
   * Requires Node.js 22 or newer
   * Tests: 3.0.2's mocha suite on `node:test`, plus a property test against

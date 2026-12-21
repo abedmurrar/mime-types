@@ -32,6 +32,9 @@ package, on the same mime-db). It differs only in how it is built:
 
   * strict TypeScript in `src/`, compiled to CommonJS, with types in the
     shape of `@types/mime-types` 3.0
+  * tests 3.0.2 makes that can't be false (on a regular expression that
+    matches every string, and in `_preferredTypeLegacy`, on a lookup that
+    is always undefined) are left out; the results are the same
   * `mimeScore.js` runs in strict mode, where 3.0.2's is sloppy, so
     `mimeScore` has no own `arguments` and `caller` on Node.js 22 and 24;
     its scores are the same
